@@ -10,7 +10,11 @@
     "prisma:generate": "node ./node_modules/prisma/build/index.js generate",
     "prisma:migrate": "node ./node_modules/prisma/build/index.js migrate dev",
     "prisma:deploy": "node scripts/deploy-migrations.js",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "contador": "node scripts/tiktok-counter-local.mjs --open",
+    "contador:server": "node scripts/tiktok-counter-local.mjs",
+    "contador:sheetjs": "node scripts/tiktok-counter-sheetjs.mjs",
+    "test": "node test/tiktok-counter/run.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

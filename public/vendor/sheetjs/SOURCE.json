@@ -1,0 +1,13 @@
+{
+  "library": "SheetJS Community Edition",
+  "version": "0.20.3",
+  "license": "Apache-2.0",
+  "sources": [
+    "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+  ],
+  "sha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41",
+  "tarballSha256": "8dc73fc3b00203e72d176e85b50938627c7b086e607c682e8d3c22c02bb99fe8",
+  "verifiedAt": "2026-11-04T05:13:27.214Z",
+  "verification": "El script independiente coincide byte a byte con package/dist/xlsx.full.min.js del paquete oficial."
+}

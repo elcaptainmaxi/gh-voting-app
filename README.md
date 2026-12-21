@@ -33,3 +33,14 @@ Aplicación full stack de votación estilo reality con:
 
 ## Nota sobre IP
 La app guarda un hash HMAC de la IP, no la IP en texto plano. Para despliegue detrás de proxy, configurá `TRUST_PROXY` correctamente.
+
+## Contador de votos de TikTok
+Herramienta de producción en `/conteo-tiktok` (solo para administradores). También se puede usar **en tu PC, sin Discord ni base de datos**:
+
+```powershell
+npm run contador            # abre http://localhost:3100/conteo-tiktok.html
+npm run contador:sheetjs    # (una vez) habilita Excel .xlsx/.xls con SheetJS oficial
+npm test                    # pruebas del contador
+```
+
+En Windows también podés hacer doble clic en `Iniciar-contador.cmd`. Guía completa: [docs/CONTADOR-TIKTOK.md](docs/CONTADOR-TIKTOK.md).

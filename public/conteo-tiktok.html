@@ -1,22 +1,207 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Producción · Conteo TikTok</title>
-<link rel="stylesheet" href="/css/styles.css">
-<style>
-.tiktok-wrap{max-width:1150px;margin:32px auto;padding:0 20px 50px}.tiktok-wrap h1{margin:10px 0}.tiktok-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}.tiktok-card{background:var(--card-bg,#181b27);border:1px solid #5555;border-radius:18px;padding:22px;margin:18px 0}.tiktok-card textarea{width:100%;min-height:170px;font:inherit;padding:12px}.tiktok-card input[type=file]{display:block;width:100%;padding:15px;border:1px dashed #888;border-radius:12px}.tiktok-card label{display:block;margin:10px 0}.tiktok-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.tiktok-stat{padding:18px;border-radius:14px;background:#8882}.tiktok-stat strong{display:block;font-size:28px}.tiktok-table-wrap{overflow:auto;max-height:440px}.tiktok-table{border-collapse:collapse;width:100%;font-size:14px}.tiktok-table th,.tiktok-table td{padding:10px;text-align:left;border-bottom:1px solid #8885;vertical-align:top}.tiktok-table td{overflow-wrap:anywhere;max-width:380px}.tiktok-card button{cursor:pointer}.tiktok-error{color:#ff9292}.tiktok-muted{opacity:.75}.tiktok-card[hidden], [hidden]{display:none!important}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Producción · Conteo TikTok</title>
+  <link rel="stylesheet" href="/css/tiktok-counter.css" />
 </head>
-<body class="app-body">
-<header class="topbar"><div class="brand">GH Voting · Producción</div><div class="topbar-right"><a class="topbar-link" href="/admin">Volver al panel</a></div></header>
-<main class="tiktok-wrap" id="tiktokApp" hidden>
-<span class="badge">Herramienta de producción</span><h1>Conteo de votos de TikTok</h1><p class="tiktok-muted">Importá comentarios y contá votos «nombre al 9009». El procesamiento ocurre en este navegador; no se guardan votos en la base de datos ni se mezclan con las placas.</p>
-<section class="tiktok-card"><h2>1. Configuración</h2><label for="candidates">Participantes y variantes (un participante por línea, nombre: variante, variante)</label><textarea id="candidates" spellcheck="false">Hugo: hugo, hugoo, hugooo, huego
-Tomás: tomas, tomás, tomaz, tomass
-Roma: roma, romaa, romma
-Xeli: xeli, xelii, xely, xelly, xelli, xexi</textarea><label><input type="checkbox" id="strict"> Contar nombres únicamente antes de 9009</label><label for="commentsFile">Archivo de comentarios CSV (también CSV exportado desde Excel)</label><input type="file" id="commentsFile" accept=".csv,.tsv,text/csv,text/tab-separated-values"><p class="tiktok-muted" id="fileLabel">No hay archivo seleccionado.</p><button class="btn btn-primary" id="countBtn" type="button">Contabilizar votos</button><p id="countMessage" role="status"></p></section>
-<section id="report" hidden><div class="tiktok-results" id="stats"></div><section class="tiktok-card"><h2>Resultados por participante</h2><div class="tiktok-table-wrap" id="resultsTable"></div></section><section class="tiktok-card"><h2>Comentarios validados</h2><button class="btn btn-secondary" id="validCsv" type="button">Descargar CSV</button><div class="tiktok-table-wrap" id="validTable"></div></section><section class="tiktok-card"><h2>Comentarios no validados</h2><button class="btn btn-secondary" id="invalidCsv" type="button">Descargar CSV</button><div class="tiktok-table-wrap" id="invalidTable"></div></section><section class="tiktok-card"><h2>Usuarios con varios comentarios</h2><button class="btn btn-secondary" id="multipleCsv" type="button">Descargar CSV</button><div class="tiktok-table-wrap" id="multipleTable"></div></section></section>
-</main><p id="accessMessage" class="tiktok-wrap" role="status">Verificando acceso de producción…</p>
-<script src="/js/conteo-tiktok.js" defer></script>
-</body></html>
+<body>
+  <p id="accessGate" class="ttc-gate" role="status">Verificando acceso de producción…</p>
+
+  <div id="app" class="ttc-app" hidden>
+    <aside class="ttc-sidebar" aria-label="Navegación">
+      <div class="ttc-brand">
+        <img src="/assets/ghnylogo.png" alt="" width="44" height="44" />
+        <div><strong>Conteo TikTok</strong><span>Gran Hermano: New York</span></div>
+      </div>
+      <nav class="ttc-nav" aria-label="Secciones">
+        <button type="button" data-nav="import">Importar</button>
+        <button type="button" data-nav="results">Resultados <span class="count" id="navResultsCount"></span></button>
+        <button type="button" data-nav="audit">Auditoría <span class="count" id="navAuditCount"></span></button>
+        <button type="button" data-nav="history">Historial <span class="count" id="navHistoryCount"></span></button>
+        <button type="button" data-nav="settings">Configuración</button>
+      </nav>
+      <div class="ttc-sidebar-foot">
+        <span class="ttc-mode" id="modeBadge" data-mode="local">Modo local</span>
+        <a id="backToAdmin" href="/admin" hidden>Volver al panel</a>
+      </div>
+    </aside>
+
+    <main class="ttc-main" id="main">
+      <header class="ttc-topbar">
+        <h1 id="sectionTitle">Importar</h1>
+        <span class="pill pill-accent" id="presetPill" title="Reglas de validación activas">Reglas recomendadas</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-danger" id="resetBtn" disabled>Reiniciar conteo</button>
+      </header>
+
+      <div id="globalStatus" class="status" role="status" aria-live="polite" hidden></div>
+
+      <!-- ===================== IMPORTAR ===================== -->
+      <section data-section="import" aria-labelledby="sectionTitle" class="stack">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Participantes y variantes</h2>
+            <p class="hint">Un participante por línea: <span class="mono">Nombre: variante, variante</span>. Las variantes se comparan como palabras completas.</p>
+            <label class="sr-only" for="participants">Participantes y variantes</label>
+            <textarea id="participants" spellcheck="false" autocomplete="off"></textarea>
+            <ul class="warnings" id="participantWarnings" aria-live="polite"></ul>
+          </div>
+          <div class="card">
+            <h2>Archivo de comentarios</h2>
+            <p class="hint">CSV, TSV, Excel <span class="mono">.xlsx</span> o <span class="mono">.xls</span> (hasta 30 MB). Se procesa en este navegador: el archivo no se envía a ningún servidor. Si tenés varias exportaciones del mismo video, elegilas juntas o agregalas después: se unen sin contar dos veces el mismo comentario.</p>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="fileInput" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.xlsb,.ods,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+              <strong id="dropTitle">Elegí o arrastrá un archivo (o varias exportaciones)</strong>
+              <span id="dropSubtitle">El conteo empieza automáticamente al importar.</span>
+            </label>
+            <div class="btn-row" data-mt>
+              <button type="button" class="btn btn-primary" id="countBtn" hidden>Contabilizar votos</button>
+              <label class="btn" for="appendInput" id="appendLabel" hidden>Agregar otra exportación del mismo video</label>
+              <input type="file" id="appendInput" multiple hidden accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.xlsb,.ods,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+            </div>
+            <div id="importStatus" class="status" role="status" aria-live="polite" hidden data-mt></div>
+          </div>
+        </div>
+
+        <div class="card fade-in" id="mappingCard" hidden>
+          <h2>Confirmá las columnas</h2>
+          <p class="hint" id="mappingHint">Revisá qué columna corresponde a cada dato. El conteo se ejecuta al confirmar.</p>
+          <div class="mapping-grid" id="sourceControls"></div>
+          <div class="mapping-grid" id="mappingFields"></div>
+          <ul class="warnings" id="mappingWarnings"></ul>
+          <div class="btn-row" data-mt>
+            <button type="button" class="btn btn-primary" id="confirmMappingBtn">Confirmar columnas y contar</button>
+            <button type="button" class="btn" id="autoMappingBtn">Volver a la detección automática</button>
+          </div>
+        </div>
+
+        <div class="card fade-in" id="previewCard" hidden>
+          <h2>Vista previa</h2>
+          <div class="facts" id="previewFacts"></div>
+          <h3>Columnas identificadas</h3>
+          <div class="table-wrap" data-nomax><table class="data" id="previewColumns"></table></div>
+          <h3>Primeros registros</h3>
+          <div class="table-wrap"><table class="data" id="previewSample"></table></div>
+          <h3>Advertencias de importación</h3>
+          <ul class="warnings" id="previewWarnings"></ul>
+          <div class="btn-row" data-mt><button type="button" class="btn" id="editMappingBtn">Cambiar columnas, hoja o separador</button></div>
+        </div>
+      </section>
+
+      <!-- ===================== RESULTADOS ===================== -->
+      <section data-section="results" hidden>
+        <div class="rules-banner" id="resultsBanner"></div>
+        <div class="stats" id="statCards"></div>
+        <div class="card" id="resultsEmpty"><p class="hint m0">Todavía no hay un conteo. Importá un archivo en <a href="#" data-goto="import">Importar</a>.</p></div>
+        <ol class="ranking" id="ranking" aria-label="Ranking de participantes"></ol>
+        <p class="hint" id="pctNote" data-mt hidden></p>
+        <div class="btn-row" data-mt id="resultsActions" hidden>
+          <button type="button" class="btn" id="exportResultsBtn">Descargar resultados (CSV)</button>
+        </div>
+      </section>
+
+      <!-- ===================== AUDITORÍA ===================== -->
+      <section data-section="audit" hidden>
+        <div class="card">
+          <div class="tabs" role="tablist" aria-label="Filtrar registros" id="auditTabs">
+            <button type="button" role="tab" data-tab="all" aria-selected="true">Todos<span class="count" data-count="all"></span></button>
+            <button type="button" role="tab" data-tab="valid" aria-selected="false">Válidos<span class="count" data-count="valid"></span></button>
+            <button type="button" role="tab" data-tab="partial" aria-selected="false">Parcialmente válidos<span class="count" data-count="partial"></span></button>
+            <button type="button" role="tab" data-tab="rejected" aria-selected="false">Rechazados<span class="count" data-count="rejected"></span></button>
+            <button type="button" role="tab" data-tab="duplicate" aria-selected="false">Duplicados<span class="count" data-count="duplicate"></span></button>
+          </div>
+          <div class="filters">
+            <label class="field">Buscar<input type="search" id="auditSearch" placeholder="Usuario, comentario, motivo o fila…" autocomplete="off" /></label>
+            <label class="field">Motivo<select id="auditReason"><option value="">Todos los motivos</option></select></label>
+            <label class="field">Participante<select id="auditParticipant"><option value="">Todos</option></select></label>
+          </div>
+          <div class="table-wrap"><table class="data" id="auditTable"></table></div>
+          <div class="pager">
+            <button type="button" class="btn btn-small" id="auditPrev">Anterior</button>
+            <span id="auditPageInfo"></span>
+            <button type="button" class="btn btn-small" id="auditNext">Siguiente</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn btn-small" id="exportAuditBtn">Descargar esta vista (CSV)</button>
+          </div>
+          <h3>Descargas del formato original</h3>
+          <div class="btn-row">
+            <button type="button" class="btn btn-small" id="exportValidBtn">Votos validados</button>
+            <button type="button" class="btn btn-small" id="exportInvalidBtn">Votos no validados</button>
+            <button type="button" class="btn btn-small" id="exportMultipleBtn">Usuarios con varios comentarios</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== HISTORIAL ===================== -->
+      <section data-section="history" hidden>
+        <div class="card">
+          <div class="btn-row">
+            <button type="button" class="btn btn-small" id="historyExportBtn">Exportar historial (JSON)</button>
+            <label class="btn btn-small" for="historyImportInput">Importar historial (JSON)</label>
+            <input type="file" id="historyImportInput" accept=".json,application/json" hidden />
+            <span class="spacer"></span>
+            <button type="button" class="btn btn-small btn-danger" id="historyClearBtn">Borrar todo el historial</button>
+          </div>
+          <p class="hint" id="historyNote" data-mt>El historial guarda solo resultados, totales, nombre del archivo y reglas usadas. No guarda usuarios ni comentarios.</p>
+          <div class="table-wrap"><table class="data" id="historyTable"></table></div>
+          <div class="history-detail" id="historyDetail" hidden></div>
+        </div>
+      </section>
+
+      <!-- ===================== CONFIGURACIÓN ===================== -->
+      <section data-section="settings" hidden class="stack">
+        <div class="card">
+          <h2>Reglas de validación</h2>
+          <p class="hint">Elegí un preset. Cambiar una regla que afecta el conteo recalcula los resultados con el archivo cargado.</p>
+          <div class="presets" id="presetChoices">
+            <label class="preset"><input type="radio" name="preset" value="recommended" /><strong>Reglas recomendadas</strong><span>Palabras completas, código exacto, 1 voto por participante y usuario (el más antiguo).</span></label>
+            <label class="preset"><input type="radio" name="preset" value="original" /><strong>Reglas originales</strong><span>El algoritmo anterior, sin cambios. Para comparar o repetir conteos viejos.</span></label>
+            <label class="preset"><input type="radio" name="preset" value="custom" disabled /><strong>Personalizado</strong><span>Se activa solo al modificar una regla recomendada.</span></label>
+          </div>
+        </div>
+        <div class="card"><h2>Importación</h2><div class="settings-group" id="settingsImport"></div></div>
+        <div class="card"><h2>Validación</h2><div class="settings-group" id="settingsValidation"></div></div>
+        <div class="card"><h2>Visualización</h2><div class="settings-group" id="settingsDisplay"></div></div>
+        <div class="card"><h2>Historial y control</h2><div class="settings-group" id="settingsHistory"></div>
+          <div class="btn-row" data-mt>
+            <button type="button" class="btn btn-small" id="restoreDefaultsBtn">Restablecer valores predeterminados</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="resetDialog" aria-labelledby="resetTitle">
+    <form method="dialog">
+      <h2 id="resetTitle">¿Reiniciar el conteo actual?</h2>
+      <p>Se van a borrar de esta pantalla:</p>
+      <ul>
+        <li>el archivo importado y su vista previa,</li>
+        <li>los resultados y la auditoría del conteo actual.</li>
+      </ul>
+      <p>No se borran el <strong>historial</strong>, la <strong>configuración</strong> ni la <strong>lista de participantes</strong>.</p>
+      <div class="btn-row">
+        <button value="cancel" class="btn" autofocus>Cancelar</button>
+        <button value="confirm" class="btn btn-danger">Sí, reiniciar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="btn-row">
+        <button value="cancel" class="btn" autofocus>Cancelar</button>
+        <button value="confirm" class="btn btn-danger" id="confirmOk">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/js/conteo-tiktok.js"></script>
+</body>
+</html>
